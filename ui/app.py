@@ -1,6 +1,212 @@
+# import streamlit as st
+# import requests
+# import sys
+# import os
+
+# sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+# from utils.pdf_generator import text_to_pdf
+
+# # ── Page Config ──────────────────────────────────────
+# st.set_page_config(
+#     page_title="Job Application Assistant",
+#     page_icon="🤖",
+#     layout="wide"
+# )
+
+# API_URL = "http://localhost:8000"
+
+# # ── Header ───────────────────────────────────────────
+# st.title("🤖 Multi-Agent Job Application Assistant")
+# st.markdown("Powered by **LangGraph** · GPT-4o-mini · Tavily Search")
+# st.divider()
+
+# # ── Sidebar — Inputs ─────────────────────────────────
+# with st.sidebar:
+#     st.header("📋 Your Details")
+
+#     company_name = st.text_input(
+#         "Company Name",
+#         placeholder="e.g. Google, OpenAI, Anthropic"
+#     )
+
+#     job_description = st.text_area(
+#         "Job Description",
+#         placeholder="Paste the full job description here...",
+#         height=250
+#     )
+
+#     st.subheader("Resume")
+#     input_mode = st.radio("Input Method", ["Upload PDF", "Paste Text"])
+
+#     resume_file = None
+#     resume_text = ""
+
+#     if input_mode == "Upload PDF":
+#         resume_file = st.file_uploader("Upload Resume PDF", type=["pdf"])
+#     else:
+#         resume_text = st.text_area(
+#             "Paste Resume Text",
+#             placeholder="Paste your resume here...",
+#             height=250
+#         )
+
+#     run_button = st.button("🚀 Generate Application", use_container_width=True, type="primary")
+
+# # ── Main Panel — Outputs ─────────────────────────────
+# if run_button:
+#     # Validation
+#     if not company_name.strip():
+#         st.error("Please enter a company name.")
+#         st.stop()
+#     if not job_description.strip():
+#         st.error("Please paste the job description.")
+#         st.stop()
+#     if input_mode == "Upload PDF" and resume_file is None:
+#         st.error("Please upload your resume PDF.")
+#         st.stop()
+#     if input_mode == "Paste Text" and not resume_text.strip():
+#         st.error("Please paste your resume text.")
+#         st.stop()
+
+#     # ── Call API ─────────────────────────────────────
+#     with st.spinner("🔍 Running multi-agent pipeline... this may take 30-60 seconds"):
+#         try:
+#             if input_mode == "Upload PDF":
+#                 response = requests.post(
+#                     f"{API_URL}/run/pdf",
+#                     files={"file": (resume_file.name, resume_file.getvalue(), "application/pdf")},
+#                     data={"job_description": job_description, "company_name": company_name},
+#                     timeout=120
+#                 )
+#             else:
+#                 response = requests.post(
+#                     f"{API_URL}/run/text",
+#                     json={
+#                         "resume_text": resume_text,
+#                         "job_description": job_description,
+#                         "company_name": company_name
+#                     },
+#                     timeout=120
+#                 )
+
+#             if response.status_code != 200:
+#                 st.error(f"API Error: {response.json().get('detail', 'Unknown error')}")
+#                 st.stop()
+
+#             data = response.json()
+
+#         except requests.exceptions.ConnectionError:
+#             st.error("❌ Cannot connect to API. Make sure FastAPI is running: `uvicorn api.main:app --reload`")
+#             st.stop()
+#         except Exception as e:
+#             st.error(f"Something went wrong: {str(e)}")
+#             st.stop()
+
+#     st.success("✅ Pipeline complete! All 4 agents finished.")
+#     st.divider()
+
+#     # ── Results Tabs ─────────────────────────────────
+#     tab1, tab2, tab3, tab4 = st.tabs([
+#         "🔍 Company Research",
+#         "📝 Tailored Resume",
+#         "✉️ Cover Letter",
+#         "🎯 Interview Prep"
+#     ])
+
+#     with tab1:
+#         st.subheader(f"Company Research: {company_name}")
+#         st.markdown(data["company_research"])
+#         st.download_button(
+#             "⬇️ Download Research (.txt)",
+#             data["company_research"],
+#             file_name=f"{company_name}_research.txt",
+#             mime="text/plain"
+#         )
+
+#     with tab2:
+#         st.subheader("ATS-Optimized Resume")
+#         st.text_area(
+#             "Tailored Resume",
+#             data["tailored_resume"],
+#             height=500,
+#             label_visibility="collapsed"
+#         )
+
+#         # ── PDF Download ──────────────────────────────
+#         resume_pdf = text_to_pdf(
+#             content=data["tailored_resume"],
+#             title=f"Resume — {company_name}"
+#         )
+#         st.download_button(
+#             "⬇️ Download Resume (.pdf)",
+#             data=resume_pdf,
+#             file_name=f"{company_name}_tailored_resume.pdf",
+#             mime="application/pdf",
+#         )
+
+#     with tab3:
+#         st.subheader("Personalized Cover Letter")
+#         st.markdown(data["cover_letter"])
+
+#         # ── PDF Download ──────────────────────────────
+#         cover_pdf = text_to_pdf(
+#             content=data["cover_letter"],
+#             title=f"Cover Letter — {company_name}"
+#         )
+#         st.download_button(
+#             "⬇️ Download Cover Letter (.pdf)",
+#             data=cover_pdf,
+#             file_name=f"{company_name}_cover_letter.pdf",
+#             mime="application/pdf",
+#         )
+
+#     with tab4:
+#         st.subheader("Interview Preparation Guide")
+#         questions = data["interview_questions"]
+#         if questions:
+#             for i, section in enumerate(questions):
+#                 with st.expander(f"Section {i+1}", expanded=(i == 0)):
+#                     st.markdown(section)
+
+#         full_prep = "\n\n".join(questions)
+
+#         # ── PDF Download ──────────────────────────────
+#         prep_pdf = text_to_pdf(
+#             content=full_prep,
+#             title=f"Interview Prep — {company_name}"
+#         )
+#         st.download_button(
+#             "⬇️ Download Interview Guide (.pdf)",
+#             data=prep_pdf,
+#             file_name=f"{company_name}_interview_prep.pdf",
+#             mime="application/pdf",
+#         )
+
+# else:
+#     # ── Empty State ───────────────────────────────────
+#     st.info("👈 Fill in your details in the sidebar and click **Generate Application** to start.")
+
+#     col1, col2, col3, col4 = st.columns(4)
+#     with col1:
+#         st.markdown("### 🔍\n**Company Research**\nDeep dive into company culture, tech stack & news")
+#     with col2:
+#         st.markdown("### 📝\n**Tailored Resume**\nATS-optimized for the specific JD")
+#     with col3:
+#         st.markdown("### ✉️\n**Cover Letter**\nPersonalized, human-sounding letter")
+#     with col4:
+#         st.markdown("### 🎯\n**Interview Prep**\nTechnical + Behavioral Q&A guide")
+
+
+
+
+
 import streamlit as st
 import requests
-import json
+import sys
+import os
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from utils.pdf_generator import text_to_pdf
 
 # ── Page Config ──────────────────────────────────────
 st.set_page_config(
@@ -10,6 +216,14 @@ st.set_page_config(
 )
 
 API_URL = "http://localhost:8000"
+
+# ── Session State Init ───────────────────────────────
+# This is the KEY fix — store results in session_state
+# so they survive page rerenders caused by download button clicks
+if "results" not in st.session_state:
+    st.session_state.results = None
+if "company_name_used" not in st.session_state:
+    st.session_state.company_name_used = ""
 
 # ── Header ───────────────────────────────────────────
 st.title("🤖 Multi-Agent Job Application Assistant")
@@ -48,7 +262,7 @@ with st.sidebar:
 
     run_button = st.button("🚀 Generate Application", use_container_width=True, type="primary")
 
-# ── Main Panel — Outputs ─────────────────────────────
+# ── On Run Button Click ───────────────────────────────
 if run_button:
     # Validation
     if not company_name.strip():
@@ -64,7 +278,7 @@ if run_button:
         st.error("Please paste your resume text.")
         st.stop()
 
-    # ── Call API ─────────────────────────────────────
+    # ── Call API ──────────────────────────────────────
     with st.spinner("🔍 Running multi-agent pipeline... this may take 30-60 seconds"):
         try:
             if input_mode == "Upload PDF":
@@ -89,7 +303,9 @@ if run_button:
                 st.error(f"API Error: {response.json().get('detail', 'Unknown error')}")
                 st.stop()
 
-            data = response.json()
+            # ✅ Store in session_state — survives rerenders
+            st.session_state.results = response.json()
+            st.session_state.company_name_used = company_name
 
         except requests.exceptions.ConnectionError:
             st.error("❌ Cannot connect to API. Make sure FastAPI is running: `uvicorn api.main:app --reload`")
@@ -98,10 +314,16 @@ if run_button:
             st.error(f"Something went wrong: {str(e)}")
             st.stop()
 
-    st.success("✅ Pipeline complete! All 4 agents finished.")
+# ── Show Results (from session_state) ────────────────
+# This block runs on EVERY render — including after download button clicks
+# Because data is in session_state, it stays visible
+if st.session_state.results:
+    data = st.session_state.results
+    company = st.session_state.company_name_used
+
+    st.success(f"✅ Pipeline complete for **{company}**! All 4 agents finished.")
     st.divider()
 
-    # ── Results Tabs ─────────────────────────────────
     tab1, tab2, tab3, tab4 = st.tabs([
         "🔍 Company Research",
         "📝 Tailored Resume",
@@ -110,30 +332,48 @@ if run_button:
     ])
 
     with tab1:
-        st.subheader(f"Company Research: {company_name}")
+        st.subheader(f"Company Research: {company}")
         st.markdown(data["company_research"])
         st.download_button(
-            "⬇️ Download Research",
-            data["company_research"],
-            file_name=f"{company_name}_research.txt"
+            "⬇️ Download Research (.txt)",
+            data=data["company_research"],
+            file_name=f"{company}_research.txt",
+            mime="text/plain"
         )
 
     with tab2:
         st.subheader("ATS-Optimized Resume")
-        st.text_area("Tailored Resume", data["tailored_resume"], height=500, label_visibility="collapsed")
-        st.download_button(
-            "⬇️ Download Resume",
+        st.text_area(
+            "resume_output",
             data["tailored_resume"],
-            file_name=f"{company_name}_tailored_resume.txt"
+            height=500,
+            label_visibility="collapsed"
+        )
+        resume_pdf = text_to_pdf(
+            content=data["tailored_resume"],
+            title=f"Resume — {company}"
+        )
+        st.download_button(
+            "⬇️ Download Resume (.pdf)",
+            data=resume_pdf,
+            file_name=f"{company}_tailored_resume.pdf",
+            mime="application/pdf",
+            key="dl_resume"         # unique key prevents conflicts
         )
 
     with tab3:
         st.subheader("Personalized Cover Letter")
         st.markdown(data["cover_letter"])
+        cover_pdf = text_to_pdf(
+            content=data["cover_letter"],
+            title=f"Cover Letter — {company}"
+        )
         st.download_button(
-            "⬇️ Download Cover Letter",
-            data["cover_letter"],
-            file_name=f"{company_name}_cover_letter.txt"
+            "⬇️ Download Cover Letter (.pdf)",
+            data=cover_pdf,
+            file_name=f"{company}_cover_letter.pdf",
+            mime="application/pdf",
+            key="dl_cover"          # unique key
         )
 
     with tab4:
@@ -145,11 +385,24 @@ if run_button:
                     st.markdown(section)
 
         full_prep = "\n\n".join(questions)
-        st.download_button(
-            "⬇️ Download Full Interview Guide",
-            full_prep,
-            file_name=f"{company_name}_interview_prep.txt"
+        prep_pdf = text_to_pdf(
+            content=full_prep,
+            title=f"Interview Prep — {company}"
         )
+        st.download_button(
+            "⬇️ Download Interview Guide (.pdf)",
+            data=prep_pdf,
+            file_name=f"{company}_interview_prep.pdf",
+            mime="application/pdf",
+            key="dl_prep"           # unique key
+        )
+
+    # ── Reset button ──────────────────────────────────
+    st.divider()
+    if st.button("🔄 Start New Application"):
+        st.session_state.results = None
+        st.session_state.company_name_used = ""
+        st.rerun()
 
 else:
     # ── Empty State ───────────────────────────────────
