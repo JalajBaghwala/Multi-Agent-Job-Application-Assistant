@@ -1,0 +1,37 @@
+# Byte-compiled / cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual envs
+.venv/
+env/
+venv/
+
+# Build
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Logs & coverage
+*.log
+.pytest_cache/
+.coverage*
+htmlcov/
+
+# Editors
+.vscode/
+.idea/
+
+# Env files (do not commit secrets)
+.env
+app/.env
+.env.*
+
+# SQLite etc
+*.sqlite3
+*.db
+
+run.sh
